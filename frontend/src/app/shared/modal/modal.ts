@@ -62,6 +62,10 @@ import { Component, ElementRef, effect, input, model, viewChild } from '@angular
       width: 100%;
       max-width: 32rem;
       max-height: 90vh;
+      // dvh where supported: on mobile browsers 90vh is measured
+      // against the screen *without* the address bar, so the bottom
+      // of the dialog (its submit button) could end up off screen.
+      max-height: 90dvh;
       border-radius: var(--radius-lg);
       background: var(--color-surface);
       box-shadow: 0 10px 25px rgb(0 0 0 / 20%);
@@ -106,6 +110,23 @@ import { Component, ElementRef, effect, input, model, viewChild } from '@angular
       gap: var(--space-3);
       padding: var(--space-4);
       overflow-y: auto;
+    }
+
+    // Keep in sync with MOBILE_MEDIA_QUERY.
+    @media (max-width: 767.98px) {
+      .backdrop {
+        padding: var(--space-2);
+      }
+
+      .dialog {
+        max-height: calc(100dvh - 2 * var(--space-2));
+      }
+
+      .close-button {
+        // A comfortably tappable target on a touchscreen.
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+      }
     }
   `,
 })

@@ -1,8 +1,17 @@
 <app-header />
 
-<app-sidenav />
+<app-sidenav id="main-sidenav" />
 
-<button type="button" class="sidenav-toggle" (click)="toggleSidenav()" [attr.aria-label]="toggleLabel()">
+@if (mobileNavOpen()) {
+  <div class="nav-backdrop" (click)="sidenavState.closeMobile()" aria-hidden="true"></div>
+}
+
+<button
+  type="button"
+  class="sidenav-toggle"
+  (click)="toggleSidenav()"
+  [attr.aria-label]="toggleLabel()"
+>
   <svg
     viewBox="0 0 20 20"
     fill="none"
