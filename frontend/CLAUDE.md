@@ -105,7 +105,9 @@ instead of writing its own `:focus-visible` rule.
   `<table>` has `min-width: max-content` inside a `.table-scroll` wrapper
   with `overflow-x: auto`, so a table with more columns than fit on a
   narrow screen scrolls itself in place — the page around it never does
-  (see below).
+  (see below). On mobile it switches (pure CSS) to one card per row,
+  each cell a "Header: value" line from its `data-label`; explicit ARIA
+  table roles keep the table semantics. Clickable rows get a › chevron.
 - **`Card`**: its delete icon button also confirms first, via
   `[deleteConfirmMessage]` (defaults to a generic message).
 - **`Modal`**: generic dialog, used directly by feature "form modals" and

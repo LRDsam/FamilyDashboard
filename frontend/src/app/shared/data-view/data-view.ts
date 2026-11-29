@@ -19,6 +19,15 @@ export interface DataViewColumn<T> {
  * above wherever a `DataView` is used, so every list in the app adds
  * rows the same way instead of each table rolling its own.
  *
+ * On a phone (see MOBILE_MEDIA_QUERY) a table with a few columns
+ * doesn't fit, and sideways scrolling hides columns without any hint
+ * they're there — so each row is shown as its own small card
+ * instead, with every cell as a "Header: value" line (the header
+ * comes from the cell's `data-label`). Pure CSS: the markup stays a
+ * real table, and the explicit ARIA table roles keep screen readers
+ * treating it as one even though `display: block` on table elements
+ * would otherwise drop those semantics in some browsers.
+ *
  * Usage:
  * <app-data-view [items]="groups()" [columns]="groupColumns" />
  *
@@ -41,31 +50,32 @@ export interface DataViewColumn<T> {
   selector: 'app-data-view',
   template: `
     <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
+    <table role="table">
+      <thead role="rowgroup">
+        <tr role="row">
           @for (column of columns(); track column.field) {
-            <th>{{ column.header }}</th>
+            <th role="columnheader">{{ column.header }}</th>
           }
           @if (removable()) {
-            <th class="actions-header"></th>
+            <th role="columnheader" class="actions-header"><span class="visually-hidden">Acties</span></th>
           }
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         @for (row of items(); track $index) {
           <tr
             [class.clickable]="clickableRows()"
+            [class.removable]="removable()"
             [attr.tabindex]="clickableRows() ? 0 : null"
-            [attr.role]="clickableRows() ? 'button' : null"
+            [attr.role]="clickableRows() ? 'button' : 'row'"
             (click)="onRowClick(row)"
             (keydown.enter)="onRowClick(row)"
           >
             @for (column of columns(); track column.field) {
-              <td>{{ getValue(row, column) }}</td>
+              <td role="cell" [attr.data-label]="column.header"><span class="value">{{ getValue(row, column) }}</span></td>
             }
             @if (removable()) {
-              <td class="actions">
+              <td role="cell" class="actions">
                 <button
                   type="button"
                   class="remove-button"
@@ -84,8 +94,8 @@ export interface DataViewColumn<T> {
             }
           </tr>
         } @empty {
-          <tr>
-            <td [attr.colspan]="columns().length + (removable() ? 1 : 0)" class="empty">Geen gegevens.</td>
+          <tr role="row">
+            <td role="cell" [attr.colspan]="columns().length + (removable() ? 1 : 0)" class="empty">Geen gegevens.</td>
           </tr>
         }
       </tbody>
@@ -187,6 +197,126 @@ export interface DataViewColumn<T> {
     .remove-button svg {
       width: 1.125rem;
       height: 1.125rem;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    // --- Phone: one card per row (keep in sync with MOBILE_MEDIA_QUERY)
+    @media (max-width: 767.98px) {
+      .table-scroll {
+        overflow: visible;
+        border: none;
+        border-radius: 0;
+      }
+
+      table {
+        min-width: 0;
+        background: transparent;
+      }
+
+      table,
+      tbody,
+      tr,
+      td {
+        display: block;
+      }
+
+      thead {
+        // Visually hidden, but still there for screen readers.
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+
+      tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-2);
+      }
+
+      tr {
+        position: relative;
+        padding: var(--space-3) var(--space-4);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+      }
+
+      // Room for the delete button in the top-right corner.
+      tr.removable {
+        padding-right: 3.25rem;
+      }
+
+      tr.clickable:focus-visible {
+        outline-offset: 2px;
+      }
+
+      // A chevron hinting the card opens something when tapped.
+      tr.clickable {
+        padding-right: 2.5rem;
+      }
+
+      tr.clickable::after {
+        content: '›';
+        position: absolute;
+        top: 50%;
+        right: var(--space-4);
+        color: var(--color-text-faint);
+        font-size: 1.5rem;
+        line-height: 1;
+        transform: translateY(-50%);
+      }
+
+      td,
+      tr:last-child td {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: var(--space-2);
+        padding: var(--space-1) 0;
+        border: none;
+      }
+
+      // Next to the label when there's room for at least ~8rem of it,
+      // otherwise on its own line below the label — rather than a
+      // long value (e.g. a username) being broken mid-word.
+      .value {
+        flex: 1 1 8rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      td[data-label]::before {
+        content: attr(data-label) ':';
+        flex-shrink: 0;
+        min-width: 7.5rem;
+        color: var(--color-text-muted);
+        font-weight: 600;
+      }
+
+      td.actions {
+        position: absolute;
+        top: var(--space-2);
+        right: var(--space-2);
+        padding: 0;
+      }
+
+      .remove-button {
+        width: 2.5rem;
+        height: 2.5rem;
+      }
+
+      .empty {
+        justify-content: center;
+      }
     }
   `,
 })
