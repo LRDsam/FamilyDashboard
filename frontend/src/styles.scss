@@ -122,6 +122,16 @@ body {
   background: var(--color-surface-muted);
 }
 
+// Phones get a 16px base: slightly easier to read on a small screen,
+// and form fields (which inherit this via `font: inherit`) need at
+// least 16px or iOS Safari zooms the whole page in when one is
+// focused. Keep in sync with MOBILE_MEDIA_QUERY.
+@media (max-width: 767.98px) {
+  body {
+    font-size: 16px;
+  }
+}
+
 // A consistent focus style everywhere, instead of each component
 // defining (or forgetting to define) its own :focus-visible outline.
 // Components can still override --color-focus-ring locally (e.g. on
@@ -129,4 +139,25 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
+}
+
+// --- Grid spans (see shared/grid/grid-span.ts) -----------------------
+// Breakpoints: keep the phone one in sync with MOBILE_MEDIA_QUERY.
+.grid-span {
+  grid-column: span var(--grid-span, 12);
+  // Grid items default to min-width: auto, which lets long content
+  // (a long word, a wide image) push a column wider than its share.
+  min-width: 0;
+}
+
+@media (max-width: 1099.98px) {
+  .grid-span {
+    grid-column: span var(--grid-span-tablet, 12);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .grid-span {
+    grid-column: span 12;
+  }
 }

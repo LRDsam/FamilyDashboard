@@ -22,37 +22,64 @@ const WEEKDAY_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
  * pre-filled with that date. Clicking an event stops that from
  * firing; there's no per-event click behavior yet.
  *
+ * Set [compact]="true" for a phone-sized screen: there's no room for
+ * event text in a seventh of a phone's width, so each day then shows
+ * just its number plus a dot per event (an accessible label spells
+ * out the date and number of events), and [selectedDate] is
+ * highlighted — the Calendar page lists that day's events below the
+ * grid instead.
+ *
  * Usage: <app-month-grid [days]="gridDays()" (dayClick)="onDayClick($event)" />
+ * Compact: <app-month-grid [days]="gridDays()" [compact]="true" [selectedDate]="selected()" (dayClick)="..." />
  */
 @Component({
   selector: 'app-month-grid',
   template: `
-    <div class="weekday-header">
+    <div class="weekday-header" [class.compact]="compact()">
       @for (label of weekdayLabels; track label) {
         <div class="weekday">{{ label }}</div>
       }
     </div>
-    <div class="grid">
+    <div class="grid" [class.compact]="compact()">
       @for (day of days(); track day.date.getTime()) {
-        <div
-          class="day"
-          [class.outside-month]="!day.isCurrentMonth"
-          (click)="dayClick.emit(day.date)"
-          (keydown.enter)="dayClick.emit(day.date)"
-          tabindex="0"
-          role="button"
-        >
-          <span class="day-number">{{ day.date.getDate() }}</span>
-          <ul class="events">
-            @for (event of day.events; track event.id) {
-              <li class="event" [title]="event.title" (click)="$event.stopPropagation()">
-                <span class="event-time">{{ formatTime(event.startsAt) }}</span>
-                <span class="event-title">{{ event.title }}</span>
-                <span class="event-initials">({{ initials(event) }})</span>
-              </li>
-            }
-          </ul>
-        </div>
+        @if (compact()) {
+          <button
+            type="button"
+            class="day"
+            [class.outside-month]="!day.isCurrentMonth"
+            [class.selected]="isSelected(day.date)"
+            [attr.aria-pressed]="isSelected(day.date)"
+            [attr.aria-label]="compactLabel(day)"
+            (click)="dayClick.emit(day.date)"
+          >
+            <span class="day-number" aria-hidden="true">{{ day.date.getDate() }}</span>
+            <span class="dots" aria-hidden="true">
+              @for (event of day.events.slice(0, maxDots); track event.id) {
+                <span class="dot"></span>
+              }
+            </span>
+          </button>
+        } @else {
+          <div
+            class="day"
+            [class.outside-month]="!day.isCurrentMonth"
+            (click)="dayClick.emit(day.date)"
+            (keydown.enter)="dayClick.emit(day.date)"
+            tabindex="0"
+            role="button"
+          >
+            <span class="day-number">{{ day.date.getDate() }}</span>
+            <ul class="events">
+              @for (event of day.events; track event.id) {
+                <li class="event" [title]="event.title" (click)="$event.stopPropagation()">
+                  <span class="event-time">{{ formatTime(event.startsAt) }}</span>
+                  <span class="event-title">{{ event.title }}</span>
+                  <span class="event-initials">({{ initials(event) }})</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
       }
     </div>
   `,
@@ -64,7 +91,10 @@ const WEEKDAY_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
     .weekday-header,
     .grid {
       display: grid;
-      grid-template-columns: repeat(7, 1fr);
+      // minmax(0, …) rather than plain 1fr (= minmax(auto, 1fr)): a
+      // day with a long event would otherwise widen its own column,
+      // leaving the columns uneven and the grid wider than the page.
+      grid-template-columns: repeat(7, minmax(0, 1fr));
     }
 
     .weekday-header {
@@ -167,13 +197,80 @@ const WEEKDAY_LABELS = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
       flex-shrink: 0;
       color: var(--color-info);
     }
+
+    // --- Compact (phone) variant ------------------------------------
+    .grid.compact .day {
+      align-items: center;
+      min-height: 3rem;
+      padding: var(--space-1) 0;
+      border: none;
+      border-radius: 0;
+      font: inherit;
+      color: inherit;
+    }
+
+    .grid.compact .day-number {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      font-size: 0.875rem;
+    }
+
+    .grid.compact .day.selected .day-number {
+      background: var(--color-primary);
+      color: var(--color-text-on-dark);
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.1875rem;
+      height: 0.375rem;
+    }
+
+    .dot {
+      width: 0.375rem;
+      height: 0.375rem;
+      border-radius: 50%;
+      background: var(--color-info);
+    }
+
+    .weekday-header.compact .weekday {
+      padding-inline: 0;
+    }
   `,
 })
 export class MonthGrid {
   readonly days = input.required<CalendarDay[]>();
+  /** Phone layout: dots instead of event text, see the class docs. */
+  readonly compact = input(false);
+  /** Highlighted day in the compact layout. */
+  readonly selectedDate = input<Date>();
   readonly dayClick = output<Date>();
 
   protected readonly weekdayLabels = WEEKDAY_LABELS;
+  /** More dots than this don't fit in a phone-width day cell. */
+  protected readonly maxDots = 3;
+
+  protected isSelected(date: Date): boolean {
+    const selected = this.selectedDate();
+    return !!selected && selected.toDateString() === date.toDateString();
+  }
+
+  protected compactLabel(day: CalendarDay): string {
+    const date = day.date.toLocaleDateString('nl-NL', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+    const count = day.events.length;
+    if (count === 0) {
+      return `${date}, geen afspraken`;
+    }
+    return `${date}, ${count} ${count === 1 ? 'afspraak' : 'afspraken'}`;
+  }
 
   protected formatTime(startsAt: string): string {
     const date = new Date(startsAt);

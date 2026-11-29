@@ -41,6 +41,13 @@ import { UserService } from './user.service';
       padding-block: 3rem;
     }
 
+    // Keep in sync with MOBILE_MEDIA_QUERY.
+    @media (max-width: 767.98px) {
+      :host {
+        padding-block: var(--space-2);
+      }
+    }
+
     .profile-card {
       width: 100%;
       max-width: 20rem;

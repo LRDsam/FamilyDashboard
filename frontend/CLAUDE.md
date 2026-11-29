@@ -105,7 +105,9 @@ instead of writing its own `:focus-visible` rule.
   `<table>` has `min-width: max-content` inside a `.table-scroll` wrapper
   with `overflow-x: auto`, so a table with more columns than fit on a
   narrow screen scrolls itself in place — the page around it never does
-  (see below).
+  (see below). On mobile it switches (pure CSS) to one card per row,
+  each cell a "Header: value" line from its `data-label`; explicit ARIA
+  table roles keep the table semantics. Clickable rows get a › chevron.
 - **`Card`**: its delete icon button also confirms first, via
   `[deleteConfirmMessage]` (defaults to a generic message).
 - **`Modal`**: generic dialog, used directly by feature "form modals" and
@@ -127,6 +129,22 @@ instead of writing its own `:focus-visible` rule.
   horizontal scroll (like a wide table), give *that element* its own
   `overflow-x: auto` wrapper (see `DataView` above) rather than relying on
   the page scrolling.
+- **Mobile (≤ 767.98px)**: `ViewportService.isMobile` (signal, from
+  `MOBILE_MEDIA_QUERY` in `shared/viewport/`) is the one phone breakpoint;
+  SCSS media queries repeat the same `767.98px` (CSS vars can't be used in
+  a media query) — keep them in sync. On mobile the sidenav is an
+  off-canvas drawer (`SidenavStateService.mobileOpen`, not persisted),
+  opened from the menu button in `Header`; `Shell` renders the backdrop and
+  closes it on backdrop tap, Escape and navigation. The desktop
+  collapse toggle is hidden there. `main` padding drops to `--space-3`
+  and the body font to 16px (so iOS doesn't zoom into form fields).
+- **`GridSpan`** is responsive: the given span applies on wide screens;
+  ≤ 1099.98px anything under 6 becomes 6, and on mobile everything is 12.
+  The rules live in `styles.scss` (`.grid-span`) — pages don't need their
+  own media queries for grid layouts.
+- **Calendar on mobile**: `MonthGrid` gets `[compact]="true"` (day number
+  + event dots, day tap selects it) and `DayEvents` lists the selected
+  day's events below it; the "new event" form opens from that list's "+".
 - Header is `56px`, footer padding is `var(--space-2) var(--space-5)` —
   both were intentionally trimmed down slightly; don't bump them back up to
   round numbers without checking why.

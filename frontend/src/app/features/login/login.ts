@@ -32,7 +32,17 @@ import { AuthService } from '../auth/auth.service';
     :host {
       display: flex;
       justify-content: center;
-      padding-block: 3rem;
+      // Inline padding too: the login page sits outside the Shell (no
+      // \`main\` padding around it), so without this the card touches
+      // the screen edges on a narrow phone.
+      padding: 3rem var(--space-4);
+    }
+
+    // Keep in sync with MOBILE_MEDIA_QUERY.
+    @media (max-width: 767.98px) {
+      :host {
+        padding-block: var(--space-6);
+      }
     }
 
     .login-card {

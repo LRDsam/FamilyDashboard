@@ -12,7 +12,7 @@ interface NavItem {
   selector: 'app-sidenav',
   imports: [RouterLink, RouterLinkActive],
   host: {
-    '[class.collapsed]': 'sidenavState.collapsed()',
+    '[class.collapsed]': 'sidenavState.hidden()',
   },
   template: `
     <nav aria-label="Main navigation">
@@ -30,7 +30,11 @@ interface NavItem {
         }
         @if (isAdmin()) {
           <li>
-            <a routerLink="/users" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <a
+              routerLink="/users"
+              routerLinkActive="active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
               Gebruikersbeheer
             </a>
           </li>
@@ -49,10 +53,11 @@ interface NavItem {
       --color-focus-ring: var(--color-focus-ring-on-dark);
     }
 
-    // The width itself is controlled by Shell (the grid column
-    // shrinks to 0) — this just also takes the nav links out of the
-    // tab order and off screen readers while that's happening,
-    // which a width of 0 alone wouldn't do.
+    // The width/position itself is controlled by Shell (on desktop
+    // the grid column shrinks to 0, on mobile the drawer slides off
+    // screen) — this just also takes the nav links out of the tab
+    // order and off screen readers while that's happening, which
+    // neither of those alone would do.
     :host(.collapsed) {
       visibility: hidden;
     }
